@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>¿Cuanto te gastaste en el extranjero?</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Global Notice Area -->
+    <div id="global-notice" class="notice hidden" role="alert"></div>
+
+    <!-- Rates Info (global, informational) -->
+    <div id="rates-info" class="rates-info-global hidden"></div>
+
+    <!-- Blocking Error (shown when currencies cannot be loaded) -->
+    <div id="blocking-error" class="blocking-error hidden">
+      <div class="blocking-error-content">
+        <h2>⚠️ Error de Conexión</h2>
+        <p>No se pudieron cargar las monedas disponibles. Verifica tu conexión a internet y recarga la página.</p>
+        <button onclick="location.reload()">Reintentar</button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main id="main-content">
+      <!-- Budget Section -->
+      <section class="section budget-section">
+        <div class="section-header">
+          <h2>💰 Presupuesto</h2>
+          <button class="btn-icon hidden" id="edit-budget-btn" aria-label="Editar presupuesto">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+          </button>
+        </div>
+        
+        <!-- No Budget State -->
+        <div id="no-budget" class="empty-state">
+          <p>No tienes un presupuesto configurado.</p>
+          <button class="btn btn-primary" id="create-budget-btn">Crear Presupuesto</button>
+        </div>
+
+        <!-- Budget Summary View -->
+        <div id="budget-summary" class="hidden">
+          <div class="budget-progress">
+            <div class="budget-progress-header">
+              <span class="budget-spent" id="budget-spent-display"></span>
+              <span class="budget-limit" id="budget-limit-display"></span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-bar-fill" id="budget-progress-fill"></div>
+            </div>
+            <div class="budget-remaining" id="budget-remaining-display"></div>
+          </div>
+
+          <!-- Budget Breakdown by Currency (Collapsible) -->
+          <div id="budget-breakdown" class="budget-breakdown">
+            <button class="breakdown-toggle" id="breakdown-toggle" type="button">
+              <span>Desglose por Moneda</span>
+              <svg class="breakdown-toggle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div id="breakdown-list" class="breakdown-list hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Expenses Section -->
+      <section class="section expenses-section">
+        <div class="section-header">
+          <h2>📝 Gastos</h2>
+          <button class="btn-add" id="add-expense-btn" disabled aria-label="Agregar gasto">+</button>
+        </div>
+
+        <!-- Expenses List -->
+        <div id="expenses-list" class="expenses-list">
+          <p class="empty-state" id="no-expenses">No hay gastos registrados.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Modal Component -->
+    <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-container">
+        <div class="modal-header">
+          <h3 id="modal-title"></h3>
+          <button class="modal-close" id="modal-close-btn" aria-label="Cerrar">&times;</button>
+        </div>
+        <div class="modal-body" id="modal-body">
+          <!-- Form content injected here -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Form Templates -->
+  <template id="budget-form-template">
+    <form id="budget-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="budget-limit">Límite</label>
+          <input type="number" id="budget-limit" name="limit" min="0.01" step="0.01" required>
+          <span class="inline-error" id="budget-limit-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="budget-currency">Moneda</label>
+          <select id="budget-currency" name="currency" required>
+            <option value="">Seleccionar...</option>
+          </select>
+          <span class="inline-error" id="budget-currency-error"></span>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-full">Guardar</button>
+      </div>
+      <span class="inline-error" id="budget-form-error"></span>
+    </form>
+  </template>
+
+  <template id="expense-form-template">
+    <form id="expense-form">
+      <input type="hidden" id="expense-id" name="id">
+      <div class="form-group">
+        <label for="expense-label">Descripción</label>
+        <input type="text" id="expense-label" name="label" required maxlength="100">
+        <span class="inline-error" id="expense-label-error"></span>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="expense-amount">Monto</label>
+          <input type="number" id="expense-amount" name="amount" min="0.01" step="0.01" required>
+          <span class="inline-error" id="expense-amount-error"></span>
+        </div>
+        <div class="form-group">
+          <label for="expense-currency">Moneda</label>
+          <select id="expense-currency" name="currency" required>
+            <option value="">Seleccionar...</option>
+          </select>
+          <span class="inline-error" id="expense-currency-error"></span>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary btn-full">Guardar</button>
+      </div>
+      <div class="form-actions-secondary hidden" id="expense-delete-section">
+        <button type="button" class="btn btn-danger btn-full" data-action="delete-expense">Eliminar Gasto</button>
+      </div>
+      <span class="inline-error" id="expense-form-error"></span>
+    </form>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
